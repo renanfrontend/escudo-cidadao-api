@@ -5,76 +5,71 @@ import helmet from 'helmet';
 const app = express();
 const PORT = process.env.PORT || 3333;
 
-// Middlewares de Segurança e Parse
-app.use(helmet()); // Protege headers HTTP
-app.use(cors({ origin: '*' })); // Na vida real, colocar a URL do seu Netlify aqui!
-app.use(express.json()); // Permite receber JSON no body
+// Middlewares de Segurança
+app.use(helmet()); 
+app.use(cors()); // Permite que o Frontend acesse a API
+app.use(express.json());
 
-// ==========================================
-// ROTA 1: VERIFICADOR DE LINKS (SCANNER)
-// ==========================================
+// --- DATABASE MOCK (Simulando um Banco de Dados) ---
+const DATABASE_LEAKS = [
+  {
+    id: 1,
+    source: 'LinkedIn (Vazamento Histórico)',
+    date: 'Maio de 2016',
+    compromisedData: ['E-mails', 'Senhas'],
+    description: 'Em 2016, milhões de credenciais do LinkedIn foram colocadas à venda na Dark Web.'
+  },
+  {
+    id: 2,
+    source: 'Canva',
+    date: 'Maio de 2019',
+    compromisedData: ['E-mails', 'Nomes', 'Localização'],
+    description: 'O Canva sofreu uma violação de dados que expôs informações de milhões de usuários.'
+  }
+];
+
+// --- ROTAS ---
+
+// Rota de Health Check (Pra saber se o servidor tá vivo)
+app.get('/', (req, res) => res.send('🛡️ API Escudo Cidadão está online!'));
+
+// 1. Scanner de Links
 app.post('/api/scan', (req: Request, res: Response) => {
   const { url } = req.body;
 
-  if (!url) {
-    return res.status(400).json({ error: 'A URL é obrigatória para a análise.' });
-  }
+  if (!url) return res.status(400).json({ error: 'URL é obrigatória.' });
 
-  // Simulando um delay de processamento de IA (Threat Intelligence)
+  // Lógica de análise simplificada
+  const isSuspicious = url.toLowerCase().includes('gratis') || 
+                       url.toLowerCase().includes('promocao') || 
+                       url.toLowerCase().includes('bit.ly');
+
   setTimeout(() => {
-    const isSuspicious = url.includes('gratis') || url.includes('promocao') || url.includes('bit.ly');
-    
     res.json({
       isSafe: !isSuspicious,
       message: isSuspicious ? 'Ameaça Detectada!' : 'Parece Seguro',
       details: isSuspicious 
-        ? 'Este link apresenta padrões comuns de phishing ou golpes. Recomendamos não acessar.' 
-        : 'Não encontramos registros maliciosos para este link nas nossas bases de dados.',
+        ? 'Este link apresenta padrões comuns de phishing. Recomendamos não acessar.' 
+        : 'Nenhum registro malicioso encontrado para este link.'
     });
-  }, 1500);
+  }, 1200);
 });
 
-// ==========================================
-// ROTA 2: MONITORAMENTO DA DARK WEB
-// ==========================================
+// 2. Monitoramento de E-mail
 app.post('/api/monitor', (req: Request, res: Response) => {
   const { email } = req.body;
 
-  if (!email || !email.includes('@')) {
-    return res.status(400).json({ error: 'E-mail inválido fornecido.' });
-  }
-
-  // Banco de dados mockado de vazamentos
-  const mockLeaks = [
-    {
-      id: 1,
-      source: 'LinkedIn (Vazamento Histórico)',
-      date: 'Maio de 2016',
-      compromisedData: ['E-mails', 'Senhas'],
-      description: 'Em 2016, milhões de credenciais do LinkedIn foram colocadas à venda na Dark Web.'
-    },
-    {
-      id: 2,
-      source: 'Canva',
-      date: 'Maio de 2019',
-      compromisedData: ['E-mails', 'Nomes', 'Localização'],
-      description: 'O Canva sofreu uma violação de dados que expôs informações de milhões de usuários.'
-    }
-  ];
+  if (!email) return res.status(400).json({ error: 'E-mail é obrigatório.' });
 
   setTimeout(() => {
-    // Regra: Se tiver a palavra "seguro", retorna vazio. Se não, retorna os vazamentos.
+    // Se o e-mail tiver "seguro", fingimos que não há vazamentos
     if (email.toLowerCase().includes('seguro')) {
-      res.json({ leaks: [] });
-    } else {
-      res.json({ leaks: mockLeaks });
+      return res.json({ leaks: [] });
     }
-  }, 2000);
+    res.json({ leaks: DATABASE_LEAKS });
+  }, 1800);
 });
 
-// ==========================================
-// START DO SERVIDOR
-// ==========================================
 app.listen(PORT, () => {
-  console.log(`🛡️ Escudo Cidadão API rodando blindada na porta ${PORT}`);
+  console.log(`🚀 Server rodando em http://localhost:${PORT}`);
 });
